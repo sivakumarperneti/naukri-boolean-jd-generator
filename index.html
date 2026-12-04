@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Naukri Boolean & JD Generator</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f4f6fa;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}.shell{max-width:980px;margin:0 auto;padding:36px 22px 60px}
+header{background:#101827;color:#fff;border-radius:20px;padding:30px 32px;margin-bottom:24px}
+.eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#a9b8d0;font-weight:700}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:10px 0}
+header p{color:#c6d0df;max-width:680px;line-height:1.6;margin:8px 0 0}
+.panel{background:#fff;border:1px solid #e2e7ef;border-radius:16px;padding:24px;margin:18px 0;box-shadow:0 6px 24px rgba(23,32,51,.04)}
+h2{font-size:19px;margin:0 0 8px}.muted{color:#647086;font-size:14px;line-height:1.55;margin:0 0 18px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.choice{border:1.5px solid #dce3ed;border-radius:13px;padding:19px;text-align:left;background:#fff;cursor:pointer;color:#172033}
+.choice:hover,.choice.active{border-color:#3867d6;background:#f4f7ff}
+.choice strong{display:block;font-size:16px;margin-bottom:6px}.choice span{font-size:13px;color:#647086;line-height:1.45}
+label{display:block;font-size:13px;font-weight:700;margin:16px 0 7px;color:#344057}
+input,textarea{width:100%;border:1px solid #d5dce7;border-radius:9px;padding:12px 13px;font:inherit;font-size:14px;color:#172033;background:#fff}
+textarea{min-height:130px;resize:vertical;line-height:1.5}input:focus,textarea:focus{outline:3px solid #dce7ff;border-color:#3867d6}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+button.primary{border:0;border-radius:9px;background:#2458c6;color:#fff;padding:12px 18px;font-weight:700;cursor:pointer;margin-top:20px}
+button.primary:hover{background:#1948aa}button.secondary{border:1px solid #cfd7e4;background:#fff;color:#27344b;border-radius:8px;padding:9px 13px;font-weight:650;cursor:pointer}
+button:focus-visible{outline:3px solid #9bb9ff;outline-offset:2px}
+.hidden{display:none!important}.output{min-height:240px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px}
+.notice{background:#f2f6ff;border:1px solid #dce7ff;border-radius:10px;padding:13px 15px;color:#344c7a;font-size:13px;line-height:1.5;margin-top:15px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.status{font-size:12px;color:#657187}
+footer{text-align:center;color:#8993a4;font-size:12px;margin-top:28px}
+@media(max-width:640px){.shell{padding:18px 13px 40px}header{padding:24px 20px}.panel{padding:19px}.choices,.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header>
+<div class="eyebrow">Recruiter workspace</div>
+<h1>Naukri Boolean & JD Generator</h1>
+<p>Turn skill requirements or an existing job description into a focused hiring brief and three levels of Naukri Boolean searches.</p>
+</header>
+
+<section class="panel" id="modePanel">
+<h2>How would you like to start?</h2>
+<p class="muted">Choose the source material for this requirement.</p>
+<div class="choices">
+<button class="choice active" type="button" data-mode="skills"><strong>1. Start with skillsets</strong><span>Enter core skills, company, experience range and location. Build a one-page JD first.</span></button>
+<button class="choice" type="button" data-mode="jd"><strong>2. Use an existing JD</strong><span>Paste the complete JD and get the search strategy and skill classification.</span></button>
+</div>
+</section>
+
+<section class="panel" id="skillsPanel">
+<h2>Build a JD from skillsets</h2>
+<p class="muted">Add the technical skills and hiring context. The generated instruction will ask the AI to infer the likely role without inventing requirements.</p>
+<label for="skills">Core skillsets / technologies *</label>
+<textarea id="skills" placeholder="Example: React Native, React.js, Node.js, TypeScript, iOS and Android app releases, REST APIs"></textarea>
+<div class="grid">
+<div><label for="company">Hiring company / industry *</label><input id="company" placeholder="Company name or industry"></div>
+<div><label for="experience">Experience range *</label><input id="experience" placeholder="Example: 5–8 years"></div>
+</div>
+<label for="location">Job location *</label><input id="location" placeholder="Example: Hyderabad / Bengaluru / Remote">
+<label for="context">Additional context (optional)</label>
+<textarea id="context" style="min-height:85px" placeholder="Team, product, domain, seniority, work model, specific responsibilities or constraints"></textarea>
+<button class="primary" id="buildSkills" type="button">Create JD generation prompt</button>
+</section>
+
+<section class="panel hidden" id="jdPanel">
+<h2>Analyse an existing JD</h2>
+<p class="muted">Paste the complete job description. Keep responsibilities, requirements and any domain context intact.</p>
+<label for="existingJd">Existing job description *</label>
+<textarea id="existingJd" style="min-height:260px" placeholder="Paste the complete JD here..."></textarea>
+<button class="primary" id="buildJd" type="button">Create Boolean search prompt</button>
+</section>
+
+<section class="panel hidden" id="resultPanel">
+<div class="row"><h2>Your ready-to-use prompt</h2><span class="status" id="promptStatus">Ready to copy</span></div>
+<p class="muted">Copy this prompt into ChatGPT. It contains the workflow, output format and Naukri search constraints.</p>
+<textarea class="output" id="promptOutput" readonly></textarea>
+<div class="row"><button class="primary" id="copyPrompt" type="button">Copy prompt</button><button class="secondary" id="startOver" type="button">Start another requirement</button></div>
+<div class="notice"><strong>Search-string rules included:</strong> Tight, Moderate and Broad searches must each be under 500 characters. Do not include qualification, location or years of experience in the Boolean strings; enter those separately in Naukri filters.</div>
+</section>
+<footer>Built for practical IT recruitment workflows · Keep candidate and client confidential information out of shared prompts.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let mode="skills";
+document.querySelectorAll("[data-mode]").forEach(btn=>btn.addEventListener("click",()=>{
+ mode=btn.dataset.mode;
+ document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b===btn));
+ $("skillsPanel").classList.toggle("hidden",mode!=="skills");
+ $("jdPanel").classList.toggle("hidden",mode!=="jd");
+ $("resultPanel").classList.add("hidden");
+}));
+function commonRules(){return `
+Act as a senior IT technical recruiter and talent-sourcing specialist. Analyse the requirement carefully; do not merely repeat keywords.
+OUTPUT RULES:
+- For every Naukri Boolean string, keep it below 500 characters (count spaces and punctuation).
+- Provide exactly three distinct searches: TIGHT (high precision), MODERATE (balanced coverage), and BROAD (wider recall).
+- Use Boolean syntax suitable for Naukri: AND, OR, NOT and quotation marks. Group synonyms and closely related titles logically.
+- Do NOT put qualification/education, location, or years of experience in any Boolean string. These are applied separately as Naukri filters.
+- Avoid irrelevant keyword stuffing. Include alternate job titles and common technology variants only when genuinely relevant.
+- Show the character count for each string and verify it is below 500 characters. If not, shorten it before presenting.
+- Classify skills into MUST-HAVE, GOOD-TO-HAVE, and NOT MANDATORY. Explain briefly why each skill belongs in that category.
+- Keep the response recruiter-ready, specific, and concise. Flag assumptions or missing information instead of inventing requirements.
+`;}
+function showPrompt(p){$("promptOutput").value=p.trim();$("resultPanel").classList.remove("hidden");$("resultPanel").scrollIntoView({behavior:"smooth",block:"start"});}
+$("buildSkills").addEventListener("click",()=>{
+ const skills=$("skills").value.trim(),company=$("company").value.trim(),experience=$("experience").value.trim(),location=$("location").value.trim();
+ if(!skills||!company||!experience||!location){alert("Please complete skillsets, hiring company/industry, experience range and location.");return;}
+ const p=`I am an IT recruiter. Create a concise, professional, one-page job description from the following hiring inputs.
+
+CORE SKILLSETS:
+${skills}
+
+HIRING COMPANY / INDUSTRY:
+${company}
+
+EXPERIENCE RANGE:
+${experience}
+
+JOB LOCATION:
+${location}
+
+ADDITIONAL CONTEXT:
+${$("context").value.trim()||"Not provided"}
+
+First infer the most likely job title and role scope from the skills and context. Do not assume tools, responsibilities or seniority that are not supported by the inputs. If a critical ambiguity prevents an accurate JD, state the assumption clearly.
+
+PHASE 1 — JOB DESCRIPTION ONLY:
+Create a polished one-page JD with: Job Title; Role Summary; Key Responsibilities; Must-have Skills; Good-to-have Skills; Experience; Location; and Company/Domain context where useful. Keep it realistic, readable and ready to share with candidates.
+Do NOT generate Boolean searches yet. End by asking me: "Would you like me to generate the Tight, Moderate and Broad Naukri Boolean searches and the skill classification?" Wait for my confirmation before proceeding.
+
+PHASE 2 — ONLY AFTER I CONFIRM:
+${commonRules()}
+Generate the three Boolean strings and skill classification based on the JD and the original inputs. Keep each search below 500 characters.`;
+ showPrompt(p);
+});
+$("buildJd").addEventListener("click",()=>{
+ const jd=$("existingJd").value.trim();
+ if(!jd){alert("Please paste the existing job description.");return;}
+ const p=`I am an IT recruiter. Analyse the following existing job description and prepare a practical Naukri sourcing strategy.
+
+EXISTING JOB DESCRIPTION:
+---
+${jd}
+---
+
+First identify the likely job title(s), core role scope, and the actual skills/experience signals that matter. Separate explicit requirements from reasonable inferences. Do not invent mandatory skills.
+
+${commonRules()}
+
+OUTPUT ORDER:
+1. Role snapshot (2–4 lines).
+2. TIGHT Boolean search — strongest must-have terms and highly relevant titles.
+3. MODERATE Boolean search — core skills plus relevant synonyms and adjacent titles.
+4. BROAD Boolean search — wider but still role-relevant technology/title coverage.
+5. MUST-HAVE skills — essential screening criteria.
+6. GOOD-TO-HAVE skills — useful differentiators, not automatic rejection criteria.
+7. NOT MANDATORY skills — explicitly identify optional, incidental or non-core items from the JD.
+8. Sourcing notes — brief cautions on likely false positives or adjacent profiles.
+
+Each Boolean must be independently usable, under 500 characters, and must exclude qualification, location and years of experience. Include a verified character count for each.`;
+ showPrompt(p);
+});
+$("copyPrompt").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText($("promptOutput").value);$("promptStatus").textContent="Copied to clipboard";}
+ catch(e){$("promptOutput").select();document.execCommand("copy");$("promptStatus").textContent="Copied — if not, select and copy manually";}
+});
+$("startOver").addEventListener("click",()=>{ $("resultPanel").classList.add("hidden");$("modePanel").scrollIntoView({behavior:"smooth"});});
+</script>
+</body>
+</html>
